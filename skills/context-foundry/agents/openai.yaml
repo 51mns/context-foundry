@@ -1,0 +1,4 @@
+interface:
+  display_name: "Context Foundry"
+  short_description: "用途に必要な前提を質問と調査で整理し、根拠と更新条件付きで引き継ぐ"
+  default_prompt: "Use $context-foundry to understand my goal, investigate relevant context, and keep a reusable evidence-backed profile."

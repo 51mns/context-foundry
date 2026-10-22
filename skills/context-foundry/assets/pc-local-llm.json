@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "id": "pc-local-llm",
+  "version": "0.1.0",
+  "title": "PC・ローカルLLMの前提情報",
+  "fields": {
+    "hardware.os": {
+      "label": "OS",
+      "type": "string",
+      "question": "どのOSを使っていますか？",
+      "why": "利用できる推論ソフトを確認します。",
+      "depends_on": [],
+      "collector": "os"
+    },
+    "hardware.arch": {
+      "label": "CPUの方式",
+      "type": "string",
+      "question": "CPUの方式を確認できますか？",
+      "why": "利用可能な実行形式を確認します。",
+      "depends_on": [],
+      "collector": "arch"
+    },
+    "hardware.cpu": {
+      "label": "CPU",
+      "type": "string",
+      "question": "CPUの名称は何ですか？",
+      "why": "測定対象を識別します。",
+      "depends_on": [],
+      "collector": "cpu"
+    },
+    "hardware.memory_gib": {
+      "label": "物理メモリ（GiB）",
+      "type": "number",
+      "question": "物理メモリ容量を確認できますか？",
+      "why": "モデルのサイズを検討します。",
+      "depends_on": [],
+      "collector": "memory_gib",
+      "minimum": 0.1,
+      "maximum": 1048576
+    },
+    "llm.engine": {
+      "label": "推論ソフト",
+      "type": "string",
+      "question": "どの推論ソフトを使っていますか？",
+      "why": "対応形式や設定方法を確認します。",
+      "depends_on": []
+    },
+    "llm.engine_version": {
+      "label": "推論ソフトの版",
+      "type": "string",
+      "question": "推論ソフトのバージョンは何ですか？",
+      "why": "異なる実装の測定値を混同しないためです。",
+      "depends_on": [
+        "llm.engine"
+      ]
+    },
+    "llm.model": {
+      "label": "モデル",
+      "type": "string",
+      "question": "使っているモデルの識別名は何ですか？",
+      "why": "対象モデルに合う設定を判断します。",
+      "depends_on": []
+    },
+    "llm.quantization": {
+      "label": "量子化",
+      "type": "string",
+      "question": "モデルの量子化形式は何ですか？分からなければ未確認にできます。",
+      "why": "容量と測定条件を区別します。",
+      "depends_on": [
+        "llm.model"
+      ]
+    },
+    "llm.context_tokens": {
+      "label": "コンテキスト長",
+      "type": "integer",
+      "question": "設定しているコンテキスト長は何トークンですか？",
+      "why": "メモリと速度に関係する設定を確認します。",
+      "depends_on": [
+        "llm.engine",
+        "llm.model"
+      ],
+      "minimum": 1,
+      "maximum": 10000000
+    },
+    "preferences.priority": {
+      "label": "重視すること",
+      "type": "string",
+      "question": "速度、品質、バランスのどれを重視しますか？",
+      "why": "提案の優先順位を決めます。",
+      "depends_on": [],
+      "enum": [
+        "speed",
+        "quality",
+        "balanced"
+      ],
+      "kinds": [
+        "preference"
+      ]
+    },
+    "benchmark.input_tokens": {
+      "label": "測定入力長",
+      "type": "integer",
+      "question": "測定時の入力は何トークンでしたか？",
+      "why": "入力条件をそろえて比較します。",
+      "depends_on": [],
+      "minimum": 1
+    },
+    "benchmark.output_tokens": {
+      "label": "測定出力長",
+      "type": "integer",
+      "question": "測定時の出力は何トークンでしたか？",
+      "why": "生成速度の測定範囲を特定します。",
+      "depends_on": [],
+      "minimum": 1
+    },
+    "benchmark.cache": {
+      "label": "キャッシュ状態",
+      "type": "string",
+      "question": "測定時のキャッシュはcold、warm、disabledのどれでしたか？",
+      "why": "キャッシュの効果を分けます。",
+      "depends_on": [],
+      "enum": [
+        "cold",
+        "warm",
+        "disabled"
+      ]
+    },
+    "benchmark.concurrency": {
+      "label": "同時処理数",
+      "type": "integer",
+      "question": "測定時の同時処理数はいくつでしたか？",
+      "why": "単独実行と並行処理を混同しないためです。",
+      "depends_on": [],
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "benchmark.samples": {
+      "label": "測定回数",
+      "type": "integer",
+      "question": "何回測定した結果ですか？",
+      "why": "測定結果の条件を残します。",
+      "depends_on": [],
+      "minimum": 1
+    },
+    "performance.tokens_per_second": {
+      "label": "生成速度（中央値、tokens/s）",
+      "type": "number",
+      "question": "同じ条件で測定した生成速度の中央値と、測定日時・根拠はありますか？未測定なら測定は別途依頼できます。",
+      "why": "実測に基づいて性能を比較します。",
+      "depends_on": [
+        "hardware.os",
+        "hardware.arch",
+        "hardware.cpu",
+        "hardware.memory_gib",
+        "llm.engine",
+        "llm.engine_version",
+        "llm.model",
+        "llm.quantization",
+        "llm.context_tokens",
+        "benchmark.input_tokens",
+        "benchmark.output_tokens",
+        "benchmark.cache",
+        "benchmark.concurrency",
+        "benchmark.samples"
+      ],
+      "minimum": 0.001,
+      "kinds": [
+        "measured",
+        "inferred"
+      ]
+    }
+  },
+  "tasks": {
+    "choose-model": {
+      "label": "モデル選びの前提",
+      "required": [
+        "hardware.os",
+        "hardware.arch",
+        "hardware.memory_gib",
+        "llm.engine",
+        "preferences.priority"
+      ],
+      "optional": [
+        "llm.model"
+      ]
+    },
+    "speed-up": {
+      "label": "現在のモデルの高速化",
+      "required": [
+        "hardware.os",
+        "hardware.arch",
+        "hardware.memory_gib",
+        "llm.engine",
+        "llm.engine_version",
+        "llm.model",
+        "llm.quantization",
+        "llm.context_tokens",
+        "preferences.priority"
+      ],
+      "optional": [
+        "performance.tokens_per_second"
+      ]
+    },
+    "compare-speed": {
+      "label": "条件付きの測定結果を比較",
+      "required": [
+        "performance.tokens_per_second"
+      ],
+      "optional": [
+        "llm.model",
+        "preferences.priority"
+      ]
+    }
+  }
+}
