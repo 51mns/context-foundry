@@ -67,12 +67,15 @@ def parser():
     init.add_argument("--label", required=True)
     init.add_argument("--environment", choices=["native", "vm", "container", "remote"], default="native")
     init.add_argument("--template", type=Path, default=TEMPLATE)
-    commands.add_parser("template")
+    init.add_argument("--task", help="Initial task for question selection")
+    template = commands.add_parser("template", help="Read and validate a bundled or custom template")
+    template.add_argument("--file", type=Path, default=TEMPLATE)
     commands.add_parser("doctor")
     commands.add_parser("demo")
     commands.add_parser("show")
     commands.add_parser("verify")
     commands.add_parser("profiles")
+    commands.add_parser("tasks", help="Discover tasks in the selected saved profile")
     onboarding = commands.add_parser("setup", help="Preview or configure local defaults and optional private GitHub storage")
     onboarding.add_argument("--github", action="store_true", help="Enable optional GitHub configuration")
     onboarding.add_argument("--repo", help="Own private owner/repository (default: authenticated user/context-foundry-data)")
@@ -88,7 +91,7 @@ def parser():
     github.add_argument("--confirm-history", action="store_true", help="Consent to uploading complete plaintext profile history")
     for name in ("context", "questions"):
         item = commands.add_parser(name)
-        item.add_argument("--task", default="choose-model")
+        item.add_argument("--task", help="Choose a task; optional for single-task or legacy PC profiles")
         if name == "questions":
             item.add_argument("--limit", type=int, choices=range(1, 11), default=3)
     collect = commands.add_parser("collect")
@@ -109,11 +112,31 @@ def parser():
     return root
 
 
+def task_list(template):
+    return [{"id": key, "label": task["label"]} for key, task in template["tasks"].items()]
+
+
+def select_task(template, task=None, allow_multiple=False):
+    tasks = template["tasks"]
+    if task is not None:
+        if task not in tasks:
+            raise core.ContextError("Unknown task; use tasks to inspect the available purposes.")
+        return task
+    if len(tasks) == 1:
+        return next(iter(tasks))
+    # Preserve the old default for the existing PC template.
+    if template["id"] == "pc-local-llm" and "choose-model" in tasks:
+        return "choose-model"
+    if allow_multiple:
+        return None
+    raise core.ContextError("Several tasks are available; use tasks and select one with --task.")
+
+
 def run(args):
     if args.command == "demo":
         return demo()
     if args.command == "template":
-        return read_template()
+        return read_template(args.file)
     store = Store(args.store)
     if args.command == "setup":
         if args.profile is not None or args.if_revision is not None:
@@ -128,7 +151,10 @@ def run(args):
                 profile_id = core.identifier(path.stem)
                 profile = store.load(profile_id)
                 profiles.append({"profile_id": profile_id, "subject": profile["subject"],
-                                 "revision": profile["revision"]})
+                                 "revision": profile["revision"],
+                                 "template_id": profile["template"]["id"],
+                                 "template_title": profile["template"]["title"],
+                                 "tasks": task_list(profile["template"])})
             except (ValueError, OSError, TypeError, RecursionError):
                 profiles.append({"filename": path.name, "error": "Invalid profile; inspect separately."})
         return {"profiles": profiles}
@@ -157,18 +183,24 @@ def run(args):
     if args.profile is None:
         args.profile = setup.read_settings(store)["default_profile"]
     if args.command == "init":
-        profile = store.create(core.new_profile(args.profile, args.label, args.environment, read_template(args.template)))
+        template = read_template(args.template)
+        task = select_task(template, args.task, allow_multiple=True)
+        profile = store.create(core.new_profile(args.profile, args.label, args.environment, template))
         return {"profile_id": profile["profile_id"], "subject": profile["subject"], "revision": 0,
-                "path": str(store.path(args.profile)), "questions": core.questions(profile, "choose-model") if "choose-model" in profile["template"]["tasks"] else None}
+                "path": str(store.path(args.profile)), "tasks": task_list(template),
+                "questions": core.questions(profile, task) if task else None}
     profile = store.load(args.profile)
     if args.command == "show":
         return {"profile": profile, "states": {f: core.state(profile, f) for f in profile["template"]["fields"]}}
     if args.command == "verify":
         return {"valid": True, "revision": profile["revision"]}
+    if args.command == "tasks":
+        return {"profile_id": profile["profile_id"], "subject": profile["subject"],
+                "template_title": profile["template"]["title"], "tasks": task_list(profile["template"])}
     if args.command == "context":
-        return core.context(profile, args.task)
+        return core.context(profile, select_task(profile["template"], args.task))
     if args.command == "questions":
-        return core.questions(profile, args.task, args.limit)
+        return core.questions(profile, select_task(profile["template"], args.task), args.limit)
     if args.command == "collect":
         if args.apply and not args.confirm_local_subject:
             raise core.ContextError("Saving hardware requires --confirm-local-subject after checking the profile's target.")

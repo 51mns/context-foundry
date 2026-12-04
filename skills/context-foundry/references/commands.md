@@ -61,3 +61,7 @@ python3 CLI context --task choose-model
 ```
 
 Setup is local by default; GitHub configuration requires --github. --create is an explicit permission for creating a missing private repository only when applied. Initial GitHub apply requires the exact --repo from the preview. No profiles are uploaded by setup. The default profile and remote identity are stored in settings.json outside Git, never tokens. If an existing repository is configured, --repo is optional; explicit --profile still overrides the default. Do not use setup to claim machine identity. See [GitHub setup](github-sync.md).
+
+## Custom goals and task discovery
+
+Use [goals.md](goals.md). The AI authors a small JSON template if the bundled PC context is not relevant. Validate it with `template --file /external/path/template.json` before creating a profile with `--profile study init --label "Language study" --template /external/path/template.json`. `profiles` includes the template title/ID and task labels; `tasks` lists tasks for the selected profile. Single-task templates select that task automatically for context/questions. Existing pc-local-llm profiles retain choose-model as their default. Other multi-task templates require explicit --task. `init --task ID` can select the initial questions. Invalid tasks are rejected before initialization. This does not introduce a model API or automatic natural-language interpretation in the CLI.
