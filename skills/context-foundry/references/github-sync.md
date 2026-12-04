@@ -19,10 +19,10 @@ Macのターミナル、リポジトリ直下（Windows PowerShellでは python3
 ```sh
 python3 skills/context-foundry/scripts/context.py setup --github --auth gh --create --device mac-m1max --label "My Mac"
 # 表示されたアカウント・作成予定・端末を確認して同意した場合のみ:
-python3 skills/context-foundry/scripts/context.py setup --github --auth gh --create --device mac-m1max --label "My Mac" --apply
+python3 skills/context-foundry/scripts/context.py setup --github --auth gh --create --repo OWNER/context-foundry-data --device mac-m1max --label "My Mac" --apply
 ```
 
-既存の専用非公開リポジトリを再利用するか、なければ認証アカウント直下に context-foundry-data を作成します。作成には対応するGitHub権限が必要です。アクセスできない場合は自動で権限を拡大せず手動設定に切り替えてください。2台目以降は別の端末ID（例: windows-rtx3060）で同じ手順を行い、既存リポジトリを利用します。新しい端末のラベルだけ指定した場合はユニークなIDを生成するので、プレビューで表示されたIDを適用時の --device に指定してください。端末の自動認証・指紋採取はしません。別の端末のプロファイルを取り込む際は github pull を使用します。
+初回の適用時はプレビューに表示された OWNER/リポジトリ名を --repo で明示してください。アカウント切替による作成先の取り違えを防ぎます。既存の専用非公開リポジトリを再利用するか、なければ認証アカウント直下に context-foundry-data を作成します。作成には対応するGitHub権限が必要です。アクセスできない場合は自動で権限を拡大せず手動設定に切り替えてください。2台目以降は別の端末ID（例: windows-rtx3060）で同じ手順を行い、既存リポジトリを利用します。新しい端末のラベルだけ指定した場合はユニークなIDを生成するので、プレビューで表示されたIDを適用時の --device に指定してください。端末の自動認証・指紋採取はしません。別の端末のプロファイルを取り込む際は github pull を使用します。
 
 初回設定はGit外のローカル settings.json に保存されます。認証トークンは保存しません。以後、通常のCLIの --profile と github の --repo は省略可能です。明示的な --profile は引き続き利用できます。設定済みのリポジトリIDやブランチの変更は拒否します。変更したい場合は別の --store を選択します。setup はデータ送信・取り込み・ハードウェア収集を自動実行しません。
 

@@ -2,7 +2,7 @@
 
 **AIが必要な前提を質問と調査で整理し、根拠と更新条件を付けて次の作業へ引き継ぐ、ローカル保存のSkill。**
 
-試作版 v0.2.0。Codex・Claude Codeなど、ローカルファイルを読み書きしPythonを実行できるAI向けです。利用するAIが会話を担当し、このリポジトリのプログラムが記録・検証・更新判定を担当します。
+試作版 v0.2.0。Codex・Claude Code・HermesAgentなど、ローカルファイルを読み書きしPythonを実行できるAI向けです。利用するAIが会話を担当し、このリポジトリのプログラムが記録・検証・更新判定を担当します。
 
 - Python 3.10以上。追加のPythonパッケージ、独自AI APIキー、サーバー、常駐プロセスは不要です。GitHub同期を選ぶ場合のみGitHub認証と通信が必要です。
 - PC・ローカルLLM用の枠を1つ同梱しています。初回は目的に必要な項目だけを確認します。
@@ -54,9 +54,16 @@ python3 tools/install_skill.py --agent codex --apply
 # Claude Code: ~/.claude/skills/context-foundry
 python3 tools/install_skill.py --agent claude
 python3 tools/install_skill.py --agent claude --apply
+
+# HermesAgent: ~/.hermes/skills/context-foundry
+python3 tools/install_skill.py --agent hermes
+python3 tools/install_skill.py --agent hermes --apply
+
+# その他のAI: そのAIが公式に対応するSkillディレクトリを指定
+python3 tools/install_skill.py --agent custom --skills-dir /absolute/path/to/skills --apply
 ```
 
-既存の同名Skillは上書きしません。独自の配置先には`--skills-dir`を指定できます。新しい会話でCodexは`$context-foundry`、Claude Codeは`/context-foundry`を明示し、発見できるか確認してください。読み込み方法は利用環境にも依存します。自動呼び出しや、すべてのAIでの同じ動作を保証するものではありません。
+既存の同名Skillは上書きしません。独自の配置先には`--skills-dir`を指定できます。新しい会話でCodexは`$context-foundry`、Claude Code・HermesAgentは`/context-foundry`を明示し、発見できるか確認してください。読み込み方法は利用環境にも依存します。自動呼び出しや、すべてのAIでの同じ動作を保証するものではありません。HermesAgentの配置先は[公式Skillsガイド](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)を参照してください。独自プロファイルを使う場合は実際の配置先を指定します。
 
 初回の依頼例:
 

@@ -133,6 +133,8 @@ def onboard(store, template, *, github=False, repo=None, auth=None, create=False
     with guard:
         current = read_settings(store)
         config = current["github"]
+        if github and apply and config is None and repo is None:
+            raise core.ContextError("Initial GitHub apply requires the explicit --repo shown in preview, to prevent account mixups.")
         configured = _path(store).exists()
         chosen = device or current["default_profile"]
         # A fresh labelled installation can generate a unique profile ID.
@@ -208,6 +210,8 @@ def onboard(store, template, *, github=False, repo=None, auth=None, create=False
         if not apply:
             if label is not None and device is None and not configured:
                 plan["note"] = "Use the displayed --device ID when applying this preview."
+            if github and target is not None:
+                plan["apply_repo"] = target
             return plan
         if register and not exists:
             store.create(core.new_profile(chosen, label, "native", template))

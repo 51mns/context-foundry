@@ -55,9 +55,9 @@ python3 CLI setup --device my-mac --label "My Mac"
 python3 CLI setup --device my-mac --label "My Mac" --apply
 python3 CLI setup --github --auth gh --create --device my-mac --label "My Mac"
 # Apply after user confirms the repository creation plan:
-python3 CLI setup --github --auth gh --create --device my-mac --label "My Mac" --apply
+python3 CLI setup --github --auth gh --create --repo OWNER/context-foundry-data --device my-mac --label "My Mac" --apply
 python3 CLI github list
 python3 CLI context --task choose-model
 ```
 
-Setup is local by default; GitHub configuration requires --github. --create is an explicit permission for creating a missing private repository only when applied. No profiles are uploaded by setup. The default profile and remote identity are stored in settings.json outside Git, never tokens. If an existing repository is configured, --repo is optional; explicit --profile still overrides the default. Do not use setup to claim machine identity. See [GitHub setup](github-sync.md).
+Setup is local by default; GitHub configuration requires --github. --create is an explicit permission for creating a missing private repository only when applied. Initial GitHub apply requires the exact --repo from the preview. No profiles are uploaded by setup. The default profile and remote identity are stored in settings.json outside Git, never tokens. If an existing repository is configured, --repo is optional; explicit --profile still overrides the default. Do not use setup to claim machine identity. See [GitHub setup](github-sync.md).

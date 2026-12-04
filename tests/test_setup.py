@@ -46,6 +46,8 @@ class SetupTests(unittest.TestCase):
         self.addCleanup(token.stop)
 
     def onboard(self, store=None, **kwargs):
+        if kwargs.get("github") and kwargs.get("apply") and "repo" not in kwargs:
+            kwargs["repo"] = "owner/context-foundry-data"
         return setup.onboard(store or self.a, read_template(), transport=self.api, **kwargs)
 
     def test_preview_creates_nothing_then_apply_creates_private_once(self):
@@ -89,6 +91,12 @@ class SetupTests(unittest.TestCase):
         self.onboard(device="other", label="Other", apply=True)
         args = parser().parse_args(["--store", str(self.a.root), "--profile", "test", "context"])
         self.assertEqual(run(args)["profile_id"], "test")
+
+    def test_initial_github_apply_requires_previewed_repository(self):
+        with self.assertRaises(core.ContextError):
+            setup.onboard(self.a, read_template(), github=True, create=True, apply=True, transport=self.api)
+        self.assertEqual(self.api.created, 0)
+        self.assertFalse((self.a.root / "settings.json").exists())
 
     def test_create_requires_explicit_permission(self):
         with self.assertRaises(core.ContextError):
@@ -169,6 +177,28 @@ class AuthTests(unittest.TestCase):
             with self.assertRaises(core.ContextError) as error:
                 setup.token_for("gh")
             self.assertNotIn("synthetic_secret", str(error.exception))
+
+
+class InstallerTests(unittest.TestCase):
+    def test_hermes_and_custom_install_copy(self):
+        import subprocess
+        import sys
+        from test_context import ROOT
+        with tempfile.TemporaryDirectory() as root:
+            for agent in ("hermes", "custom"):
+                directory = Path(root) / agent
+                args = [sys.executable, str(ROOT / "tools/install_skill.py"),
+                        "--agent", agent, "--skills-dir", str(directory)]
+                self.assertEqual(subprocess.run(args, capture_output=True).returncode, 0)
+                self.assertFalse(directory.exists())
+                self.assertEqual(subprocess.run(args + ["--apply"], capture_output=True).returncode, 0)
+                entry = directory / "context-foundry/scripts/context.py"
+                result = subprocess.run([sys.executable, str(entry), "--version"], capture_output=True)
+                self.assertEqual(result.stdout.strip(), b"0.2.0")
+                self.assertEqual(subprocess.run(args + ["--apply"], capture_output=True).returncode, 2)
+            result = subprocess.run([sys.executable, str(ROOT / "tools/install_skill.py"),
+                                     "--agent", "custom"], capture_output=True)
+            self.assertEqual(result.returncode, 2)
 
 
 if __name__ == "__main__":
