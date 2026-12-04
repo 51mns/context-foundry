@@ -31,3 +31,37 @@ For isolated trials supply `--store /absolute/path/outside/git` on every command
 `--if-revision N` rejects outdated writes. Atomic replacement keeps the original file when a write fails before replacement. Locks prevent overlapping writers; a crash may leave a lock. Confirm no writer is active before manually removing an abandoned lock. Never remove one on a timer.
 
 Deletion previews transitively dependent fields, then erases their entire managed history on `--apply`, without backups. External copies/transcripts/OS backups are not erased. Uninstalling the skill preserves its data.
+
+## Optional multi-device commands (v0.2.0)
+
+See [GitHub sync](github-sync.md) for authentication, consent and recovery. Set CF_GITHUB_TOKEN securely outside the AI conversation. Ordinary local commands do not contact GitHub.
+
+```sh
+python3 CLI profiles
+python3 CLI github list --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github status --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github push --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github push --repo OWNER/context-foundry-data --apply --confirm-history
+python3 CLI --profile my-windows github pull --repo OWNER/context-foundry-data
+python3 CLI --profile my-windows github pull --repo OWNER/context-foundry-data --apply
+```
+
+Global options precede github. Apply only with consent. Fresh profiles can be imported without init. Existing differing profiles without a common base are conflicts. Forget affects only the local profile; even a subsequent push does not erase previous GitHub commits.
+
+## Onboarding (optional)
+
+```sh
+python3 CLI setup --device my-mac --label "My Mac"
+python3 CLI setup --device my-mac --label "My Mac" --apply
+python3 CLI setup --github --auth gh --create --device my-mac --label "My Mac"
+# Apply after user confirms the repository creation plan:
+python3 CLI setup --github --auth gh --create --repo OWNER/context-foundry-data --device my-mac --label "My Mac" --apply
+python3 CLI github list
+python3 CLI context --task choose-model
+```
+
+Setup is local by default; GitHub configuration requires --github. --create is an explicit permission for creating a missing private repository only when applied. Initial GitHub apply requires the exact --repo from the preview. No profiles are uploaded by setup. The default profile and remote identity are stored in settings.json outside Git, never tokens. If an existing repository is configured, --repo is optional; explicit --profile still overrides the default. Do not use setup to claim machine identity. See [GitHub setup](github-sync.md).
+
+## Custom goals and task discovery
+
+Use [goals.md](goals.md). The AI authors a small JSON template if the bundled PC context is not relevant. Validate it with `template --file /external/path/template.json` before creating a profile with `--profile study init --label "Language study" --template /external/path/template.json`. `profiles` includes the template title/ID and task labels; `tasks` lists tasks for the selected profile. Single-task templates select that task automatically for context/questions. Existing pc-local-llm profiles retain choose-model as their default. Other multi-task templates require explicit --task. `init --task ID` can select the initial questions. Invalid tasks are rejected before initialization. This does not introduce a model API or automatic natural-language interpretation in the CLI.

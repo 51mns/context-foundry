@@ -13,11 +13,14 @@ SOURCE = Path(__file__).resolve().parents[1] / "skills/context-foundry"
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--agent", choices=["codex", "claude"], required=True)
+    parser.add_argument("--agent", choices=["codex", "claude", "hermes", "custom"], required=True)
     parser.add_argument("--skills-dir", type=Path, help="Override the skill directory (e.g. for an isolated test)")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
-    directory = args.skills_dir or (Path.home() / (".agents/skills" if args.agent == "codex" else ".claude/skills"))
+    defaults = {"codex": ".agents/skills", "claude": ".claude/skills", "hermes": ".hermes/skills"}
+    if args.agent == "custom" and args.skills_dir is None:
+        parser.error("--agent custom requires an explicit --skills-dir")
+    directory = args.skills_dir or (Path.home() / defaults[args.agent])
     directory = directory.expanduser().resolve()
     target = directory / "context-foundry"
     if target.exists() or target.is_symlink():
