@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from . import __version__
-from . import collectors, core, github_sync
+from . import collectors, core, github_sync, setup
 from .storage import Store, default_store
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "assets/pc-local-llm.json"
@@ -60,7 +60,7 @@ def parser():
     root = argparse.ArgumentParser(description="Evidence-backed context profiles. Local by default; optional explicit GitHub sync.")
     root.add_argument("--version", action="version", version=__version__)
     root.add_argument("--store", type=Path, default=default_store())
-    root.add_argument("--profile", default="default")
+    root.add_argument("--profile", help="Override the configured default profile")
     root.add_argument("--if-revision", type=int, help="Reject writes if the current revision is different")
     commands = root.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init")
@@ -73,9 +73,17 @@ def parser():
     commands.add_parser("show")
     commands.add_parser("verify")
     commands.add_parser("profiles")
+    onboarding = commands.add_parser("setup", help="Preview or configure local defaults and optional private GitHub storage")
+    onboarding.add_argument("--github", action="store_true", help="Enable optional GitHub configuration")
+    onboarding.add_argument("--repo", help="Own private owner/repository (default: authenticated user/context-foundry-data)")
+    onboarding.add_argument("--auth", choices=["gh", "env"], help="Reuse GitHub CLI login or CF_GITHUB_TOKEN")
+    onboarding.add_argument("--create", action="store_true", help="Authorize creating a missing private repository when applied")
+    onboarding.add_argument("--device", help="Unique profile ID for this device")
+    onboarding.add_argument("--label", help="User-confirmed device label; can generate an ID on first setup")
+    onboarding.add_argument("--apply", action="store_true", help="Persist settings and perform explicitly authorized creation")
     github = commands.add_parser("github", help="Explicit private GitHub snapshot synchronization")
     github.add_argument("action", choices=["list", "status", "pull", "push"])
-    github.add_argument("--repo", required=True, help="Separate private owner/repository")
+    github.add_argument("--repo", help="Separate private owner/repository (defaults to setup configuration)")
     github.add_argument("--apply", action="store_true", help="Apply a pull or push instead of previewing")
     github.add_argument("--confirm-history", action="store_true", help="Consent to uploading complete plaintext profile history")
     for name in ("context", "questions"):
@@ -107,6 +115,12 @@ def run(args):
     if args.command == "template":
         return read_template()
     store = Store(args.store)
+    if args.command == "setup":
+        if args.profile is not None or args.if_revision is not None:
+            raise core.ContextError("Setup uses --device rather than --profile or --if-revision.")
+        return setup.onboard(store, read_template(), github=args.github, repo=args.repo,
+                             auth=args.auth, create=args.create, device=args.device,
+                             label=args.label, apply=args.apply)
     if args.command == "profiles":
         profiles = []
         for path in sorted(store.directory.glob("*.json")):
@@ -125,7 +139,10 @@ def run(args):
             raise core.ContextError("History confirmation is only for an applied push.")
         if args.action == "push" and args.apply and not args.confirm_history:
             raise core.ContextError("Push requires --confirm-history. " + github_sync.HISTORY_WARNING)
-        remote = github_sync.GitHub(args.repo)
+        settings = setup.read_settings(store)
+        remote = setup.configured_remote(settings, args.repo)
+        if args.profile is None:
+            args.profile = settings["default_profile"]
         if args.action == "list":
             return {"repository": remote.identity["repo"], "branch": remote.identity["branch"],
                     "profile_ids": remote.list_profiles()}
@@ -137,6 +154,8 @@ def run(args):
                 "live_collection": "macOS CPU/RAM; OS/architecture on other systems",
                 "locks": [p.name for p in store.directory.glob("*.lock")],
                 "host_skill_activation": "Must be checked in a fresh host conversation; not verified by this command."}
+    if args.profile is None:
+        args.profile = setup.read_settings(store)["default_profile"]
     if args.command == "init":
         profile = store.create(core.new_profile(args.profile, args.label, args.environment, read_template(args.template)))
         return {"profile_id": profile["profile_id"], "subject": profile["subject"], "revision": 0,

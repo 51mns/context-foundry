@@ -10,12 +10,39 @@ GitHub側の profiles/<profile-id>.json には全履歴を含む平文JSONを保
 
 ## 初回セットアップ
 
+### 一括セットアップ（推奨）
+
+GitHub CLI（任意）でログイン済みなら、その認証を利用できます。未ログインなら利用者が自身の端末で `gh auth login --hostname github.com` を実行してください。追加権限の付与やログイン操作をAIが勝手に行わないでください。GitHub CLIの認証は広いアクセス権を持つ場合があります。最小権限を優先する場合は下記の手動設定と `--auth env` を利用してください。
+
+Macのターミナル、リポジトリ直下（Windows PowerShellでは python3 を python に変更）:
+
+```sh
+python3 skills/context-foundry/scripts/context.py setup --github --auth gh --create --device mac-m1max --label "My Mac"
+# 表示されたアカウント・作成予定・端末を確認して同意した場合のみ:
+python3 skills/context-foundry/scripts/context.py setup --github --auth gh --create --device mac-m1max --label "My Mac" --apply
+```
+
+既存の専用非公開リポジトリを再利用するか、なければ認証アカウント直下に context-foundry-data を作成します。作成には対応するGitHub権限が必要です。アクセスできない場合は自動で権限を拡大せず手動設定に切り替えてください。2台目以降は別の端末ID（例: windows-rtx3060）で同じ手順を行い、既存リポジトリを利用します。新しい端末のラベルだけ指定した場合はユニークなIDを生成するので、プレビューで表示されたIDを適用時の --device に指定してください。端末の自動認証・指紋採取はしません。別の端末のプロファイルを取り込む際は github pull を使用します。
+
+初回設定はGit外のローカル settings.json に保存されます。認証トークンは保存しません。以後、通常のCLIの --profile と github の --repo は省略可能です。明示的な --profile は引き続き利用できます。設定済みのリポジトリIDやブランチの変更は拒否します。変更したい場合は別の --store を選択します。setup はデータ送信・取り込み・ハードウェア収集を自動実行しません。
+
+```sh
+python3 skills/context-foundry/scripts/context.py github list
+python3 skills/context-foundry/scripts/context.py github push
+# 全履歴と保存先の確認・同意後のみ:
+python3 skills/context-foundry/scripts/context.py github push --apply --confirm-history
+```
+
+ローカルだけで使う場合は setup --device my-pc --label "My PC" --apply で既定プロファイルを設定できます。既存データは上書きしません。認証・通信や設定の失敗後は setup を再プレビューし、作成済みリポジトリを確認してください。
+
+### 手動・最小権限のセットアップ
+
 1. GitHubのNew repositoryで、自分が所有する context-foundry-data を **Private** で作成し、READMEを追加して初期化する。SkillのForkやソースリポジトリは使用しない。Actions等は不要。
 2. Settings > Developer settings > Personal access tokens > Fine-grained tokensで、このデータリポジトリだけを選び、Contents: Read and write（読み取り専用端末ならRead）を設定する。期限も設定する。
 3. 各PCのローカル環境に CF_GITHUB_TOKEN を安全に設定する。AIチャット、コマンド引数、シェル履歴、プロファイル、Gitにトークンを記載しない。OSの秘密情報管理機能等から環境変数に渡す。同期後は環境変数を解除する。
 4. 既存Skillを更新する場合、旧Skillのコードのみを別の場所に退避し、READMEの導入手順で最新版を配置する。ローカルデータは変更しない。別PCには異なるプロファイルIDを使用する。ラベルは端末の真正性の証明ではない。
 
-認証を設定したシェルで、リポジトリ直下から実行する（OWNERを自分のアカウント名に置換）。
+認証を設定したシェルで、リポジトリ直下から実行する（OWNERを自分のアカウント名に置換）。`setup --github --auth env --repo OWNER/context-foundry-data --apply` で保存先を記憶することもできます。
 
 ### Mac（ターミナル）
 

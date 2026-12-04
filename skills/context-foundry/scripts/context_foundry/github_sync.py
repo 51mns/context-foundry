@@ -42,20 +42,20 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-class GitHub:
-    def __init__(self, repo, token=None, transport=None):
-        if not isinstance(repo, str) or not REPO.fullmatch(repo):
-            raise ContextError("Use an explicit GitHub owner/repository name, not a URL.")
-        owner, name = repo.split("/")
-        if name.lower() in {".", "..", "context-foundry"} or name.lower().endswith(".git"):
-            raise ContextError("Use a separate private data repository, not the Skill repository.")
-        self.repo = repo.lower()
-        self.endpoint = "/repos/" + quote(owner, safe="") + "/" + quote(name, safe="")
+def repo_endpoint(repo):
+    if not isinstance(repo, str) or not REPO.fullmatch(repo):
+        raise ContextError("Use an explicit GitHub owner/repository name, not a URL.")
+    owner, name = repo.split("/")
+    if name.lower() in {".", "..", "context-foundry"} or name.lower().endswith(".git"):
+        raise ContextError("Use a separate private data repository, not the Skill repository.")
+    return "/repos/" + quote(owner, safe="") + "/" + quote(name, safe="")
+
+
+class APIClient:
+    def __init__(self, token=None):
         self.token = token if token is not None else os.environ.get("CF_GITHUB_TOKEN", "")
         if not self.token or not re.fullmatch(r"[A-Za-z0-9_]+", self.token):
             raise ContextError("Set CF_GITHUB_TOKEN securely in the local environment. Never paste it into AI chat.")
-        self.request = transport or self._request
-        self.identity = self._destination()
 
     def _request(self, method, path, payload=None, missing_ok=False):
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -83,6 +83,15 @@ class GitHub:
             return json.loads(raw)
         except (ValueError, UnicodeError, RecursionError):
             raise ContextError("GitHub returned an invalid response.") from None
+
+
+class GitHub(APIClient):
+    def __init__(self, repo, token=None, transport=None):
+        self.endpoint = repo_endpoint(repo)
+        self.repo = repo.lower()
+        super().__init__(token)
+        self.request = transport or self._request
+        self.identity = self._destination()
 
     def _destination(self):
         info = self.request("GET", self.endpoint)
