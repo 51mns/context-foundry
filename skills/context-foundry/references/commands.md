@@ -31,3 +31,19 @@ For isolated trials supply `--store /absolute/path/outside/git` on every command
 `--if-revision N` rejects outdated writes. Atomic replacement keeps the original file when a write fails before replacement. Locks prevent overlapping writers; a crash may leave a lock. Confirm no writer is active before manually removing an abandoned lock. Never remove one on a timer.
 
 Deletion previews transitively dependent fields, then erases their entire managed history on `--apply`, without backups. External copies/transcripts/OS backups are not erased. Uninstalling the skill preserves its data.
+
+## Optional multi-device commands (v0.2.0)
+
+See [GitHub sync](github-sync.md) for authentication, consent and recovery. Set CF_GITHUB_TOKEN securely outside the AI conversation. Ordinary local commands do not contact GitHub.
+
+```sh
+python3 CLI profiles
+python3 CLI github list --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github status --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github push --repo OWNER/context-foundry-data
+python3 CLI --profile my-mac github push --repo OWNER/context-foundry-data --apply --confirm-history
+python3 CLI --profile my-windows github pull --repo OWNER/context-foundry-data
+python3 CLI --profile my-windows github pull --repo OWNER/context-foundry-data --apply
+```
+
+Global options precede github. Apply only with consent. Fresh profiles can be imported without init. Existing differing profiles without a common base are conflicts. Forget affects only the local profile; even a subsequent push does not erase previous GitHub commits.

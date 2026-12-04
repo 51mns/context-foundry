@@ -1,3 +1,3 @@
-"""Local, evidence-backed context profiles. No network or model API required."""
+"""Local, evidence-backed context profiles. Local by default; optional explicit GitHub sync."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

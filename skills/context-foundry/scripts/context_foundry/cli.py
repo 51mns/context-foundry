@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 from . import __version__
-from . import collectors, core
+from . import collectors, core, github_sync
 from .storage import Store, default_store
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "assets/pc-local-llm.json"
@@ -57,7 +57,7 @@ def demo():
 
 
 def parser():
-    root = argparse.ArgumentParser(description="Evidence-backed context profiles. No network or model API.")
+    root = argparse.ArgumentParser(description="Evidence-backed context profiles. Local by default; optional explicit GitHub sync.")
     root.add_argument("--version", action="version", version=__version__)
     root.add_argument("--store", type=Path, default=default_store())
     root.add_argument("--profile", default="default")
@@ -72,6 +72,12 @@ def parser():
     commands.add_parser("demo")
     commands.add_parser("show")
     commands.add_parser("verify")
+    commands.add_parser("profiles")
+    github = commands.add_parser("github", help="Explicit private GitHub snapshot synchronization")
+    github.add_argument("action", choices=["list", "status", "pull", "push"])
+    github.add_argument("--repo", required=True, help="Separate private owner/repository")
+    github.add_argument("--apply", action="store_true", help="Apply a pull or push instead of previewing")
+    github.add_argument("--confirm-history", action="store_true", help="Consent to uploading complete plaintext profile history")
     for name in ("context", "questions"):
         item = commands.add_parser(name)
         item.add_argument("--task", default="choose-model")
@@ -101,6 +107,30 @@ def run(args):
     if args.command == "template":
         return read_template()
     store = Store(args.store)
+    if args.command == "profiles":
+        profiles = []
+        for path in sorted(store.directory.glob("*.json")):
+            try:
+                profile_id = core.identifier(path.stem)
+                profile = store.load(profile_id)
+                profiles.append({"profile_id": profile_id, "subject": profile["subject"],
+                                 "revision": profile["revision"]})
+            except (ValueError, OSError, TypeError, RecursionError):
+                profiles.append({"filename": path.name, "error": "Invalid profile; inspect separately."})
+        return {"profiles": profiles}
+    if args.command == "github":
+        if args.action in {"list", "status"} and (args.apply or args.confirm_history):
+            raise core.ContextError("List and status are read-only.")
+        if args.confirm_history and (args.action != "push" or not args.apply):
+            raise core.ContextError("History confirmation is only for an applied push.")
+        if args.action == "push" and args.apply and not args.confirm_history:
+            raise core.ContextError("Push requires --confirm-history. " + github_sync.HISTORY_WARNING)
+        remote = github_sync.GitHub(args.repo)
+        if args.action == "list":
+            return {"repository": remote.identity["repo"], "branch": remote.identity["branch"],
+                    "profile_ids": remote.list_profiles()}
+        return github_sync.sync(store, args.profile, remote, args.action,
+                                args.apply, args.confirm_history)
     if args.command == "doctor":
         return {"version": __version__, "python": platform_version(), "template_valid": bool(read_template()),
                 "store_outside_git": True, "store_exists": store.root.exists(),
@@ -149,7 +179,7 @@ def run(args):
         if args.apply:
             profile, preview = store.update(args.profile, lambda p: core.forget(p, args.field), args.if_revision)
         return {"applied": args.apply, "erased_fields_including_history": preview,
-                "revision": profile["revision"], "scope": "Managed profile only; external chat logs, copied exports and OS backups are outside this operation."}
+                "revision": profile["revision"], "scope": "Managed local profile only; GitHub copies and commit history, external chat logs, exports and OS backups are outside this operation."}
 
 
 def platform_version():
